@@ -1,0 +1,42 @@
+name: Build Intel UU Companion
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build application and native microphone driver
+        run: |
+          uname -m
+          swiftc --version
+          ./build.sh
+      - name: Verify binary architecture and signatures
+        run: |
+          for binary in build/uu伴侣.app/Contents/MacOS/* build/uu伴侣.app/Contents/Resources/UUMicNative.driver/Contents/MacOS/UUMicNative; do
+            file "$binary"
+            test "$(lipo -archs "$binary")" = x86_64
+          done
+          codesign --verify --deep --strict build/uu伴侣.app
+          codesign --verify --strict NativeMic/build/UUMicNative.driver
+      - name: Test native microphone driver ABI and audio ring
+        run: |
+          cd NativeMic
+          clang -O2 Tests/DriverABITest.c -framework CoreAudio -framework CoreFoundation -o build/uu-native-driver-abi-test
+          ./build/uu-native-driver-abi-test
+      - name: Package the application
+        run: |
+          ditto -c -k --keepParent build/uu伴侣.app uu-companion-intel.zip
+          shasum -a 256 uu-companion-intel.zip > uu-companion-intel.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uu-companion-intel
+          path: |
+            uu-companion-intel.zip
+            uu-companion-intel.zip.sha256
+          retention-days: 3
