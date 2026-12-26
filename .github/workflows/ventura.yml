@@ -16,9 +16,9 @@ jobs:
       - name: Verify binaries and deployment target
         run: |
           for executable in build/ventura/uu伴侣.app/Contents/MacOS/*; do
-            lipo -verify_arch x86_64 arm64 "$executable"
+            lipo "$executable" -verify_arch x86_64 arm64
             for arch in x86_64 arm64; do
-              vtool -arch "$arch" -show-build "$executable" | grep 'minos 13.0'
+              vtool -arch "$arch" -show-build "$executable" | grep -E 'minos[[:space:]]+13\.0([[:space:]]|$)'
             done
           done
       - name: Package
