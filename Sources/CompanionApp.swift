@@ -486,6 +486,14 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate {
     @objc private func selectRole() {
         let alert = NSAlert()
         alert.messageText = "这台 Mac 要怎么用？"
+        #if SENDER_ONLY
+        alert.informativeText = "此版本用于 macOS 13 的 MacBook，提供本机麦克风给远程 Mac。"
+        alert.addButton(withTitle: "提供麦克风")
+        alert.addButton(withTitle: "取消")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let role = "sender"
+        #else
         alert.informativeText = "你手边、带实体麦克风的 Mac →「提供麦克风」\n运行 ChatGPT 或 IDE 的远程 Mac →「使用远程麦克风」"
         alert.addButton(withTitle: "提供麦克风")
         alert.addButton(withTitle: "使用远程麦克风")
@@ -494,6 +502,7 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate {
         let choice = alert.runModal()
         guard choice == .alertFirstButtonReturn || choice == .alertSecondButtonReturn else { return }
         let role = choice == .alertFirstButtonReturn ? "sender" : "receiver"
+        #endif
         var random = [UInt8](repeating: 0, count: 32)
         guard SecRandomCopyBytes(kSecRandomDefault, random.count, &random) == errSecSuccess else {
             status.title = "无法生成本机认证密钥"
